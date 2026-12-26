@@ -1,1 +1,59 @@
+name: Build TerminusInject IPA
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout overlay
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Clone Terminus
+        run: git clone --depth 1 https://github.com/Revealer-team/Terminus.git terminus
+
+      - name: Copy overlay files
+        run: |
+          cp overlay/app/bridging_header.h terminus/demo/app/bridging_header.h
+          cp overlay/app/demo_run.m terminus/demo/app/demo_run.m
+          cp overlay/app/demo_app.swift terminus/demo/app/demo_app.swift
+          cp overlay/app/content_view.swift terminus/demo/app/content_view.swift
+
+      - name: Build
+        working-directory: terminus/demo
+        run: |
+          xcodebuild build \
+            -project Demo.xcodeproj \
+            -scheme Demo \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            PRODUCT_BUNDLE_IDENTIFIER=com.terminus.inject \
+            PRODUCT_NAME="TerminusInject"
+
+      - name: Package IPA
+        run: |
+          APP=$(find terminus/demo/build -name "*.app" -type d | head -1)
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -r TerminusInject.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerminusInject
+          path: TerminusInject.ipa
+          retention-days: 30
