@@ -1,48 +1,34 @@
-#import <Foundation/Foundation.h>
+//
+//  bridging_header.h
+//  Terminus Inject - standalone on-device dylib injector
+//
 
-// ── UI phases reported to SwiftUI ──────────────────────────────────
-typedef NS_ENUM(NSInteger, InjectPhase) {
-    InjectPhaseIdle          = 0,
-    InjectPhaseKASLR         = 1,
-    InjectPhaseExploit       = 2,
-    InjectPhaseReady         = 3,   // KRW is up; waiting for user action
-    InjectPhaseInjecting     = 4,   // injection in progress
-    InjectPhaseDone          = 5,
-    InjectPhaseFailed        = 6,
-};
+typedef enum : int {
+    InjectPhaseKaslr = 0,
+    InjectPhaseTransport,
+    InjectPhaseCarrier,
+    InjectPhaseReady,
+    InjectPhaseFailed
+} InjectPhase;
 
-// ── Exploit lifecycle ──────────────────────────────────────────────
-/// Initialises the KRW engine (KASLR + ANE exploit).
-/// Returns 0 on success. Calls `phase` on a background queue.
-void ExploitInit(void (^phase)(InjectPhase phase));
-
-/// Tears down the KRW engine.
+// Exploit lifecycle
+int  ExploitInit(void (^ _Nullable progress)(InjectPhase phase, NSString * _Nullable status));
 void ExploitDeinit(void);
+int  ExploitIsReady(void);
 
-/// YES once KRW is ready.
-BOOL ExploitIsReady(void);
-
-// ── Kernel info accessors ─────────────────────────────────────────
+// Kernel info
 uint64_t ExploitKernelBase(void);
 uint64_t ExploitKernelSlide(void);
 
-// ── Injection engine ──────────────────────────────────────────────
-/// Inject a dylib at `path` into the process with the given `pid`.
-/// `path` must be an absolute on-device path accessible to the target.
-/// Returns 0 on success, negative on error.
-/// `progress` is called on the background queue with a human-readable
-/// status string.
-int InjectDylib(int pid, const char *path,
-                void (^_Nullable progress)(NSString *status));
+// Dylib injection
+// path  = on-device path, e.g. "/var/jb/usr/lib/my.dylib"
+// pid   = target process id (0 = kernel task)
+// returns 0 on success
+int InjectDylib(const char *path, int pid);
 
-/// List running processes. Returns an array of dictionaries with
-/// keys "pid" (NSNumber) and "name" (NSString).
-NSArray<NSDictionary *> *ListProcesses(void);
+// Process listing (returns JSON-encoded array via out param)
+int ListProcesses(char **outJson);
 
-// ── Trustcache / AMFI ─────────────────────────────────────────────
-/// Add a CDHash to the kernel trustcache so the dylib passes
-/// code-signing checks.
-int TrustcacheAddCDHash(const uint8_t *cdhash);
-
-/// Patch AMFI flags for a process to allow loading unsigned code.
+// Trustcache & AMFI helpers
+int TrustcacheAddCDHash(const uint8_t *cdhash, size_t len);
 int AMFIPatchProcess(int pid);
