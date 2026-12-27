@@ -3,32 +3,33 @@
 //  Terminus Inject - standalone on-device dylib injector
 //
 
-typedef enum : int {
-    InjectPhaseKaslr = 0,
-    InjectPhaseTransport,
-    InjectPhaseCarrier,
-    InjectPhaseReady,
-    InjectPhaseFailed
-} InjectPhase;
+#import <Foundation/Foundation.h>
+
+typedef NS_ENUM(NSInteger, InjectPhase) {
+    InjectPhaseIdle          = 0,
+    InjectPhaseKaslr         = 1,
+    InjectPhaseExploit       = 2,
+    InjectPhaseReady         = 3,
+    InjectPhaseInjecting     = 4,
+    InjectPhaseDone          = 5,
+    InjectPhaseFailed        = 6,
+};
 
 // Exploit lifecycle
-int  ExploitInit(void (^ _Nullable progress)(InjectPhase phase, NSString * _Nullable status));
+void ExploitInit(void (^ _Nullable progress)(InjectPhase phase));
 void ExploitDeinit(void);
-int  ExploitIsReady(void);
+BOOL ExploitIsReady(void);
 
 // Kernel info
 uint64_t ExploitKernelBase(void);
 uint64_t ExploitKernelSlide(void);
 
 // Dylib injection
-// path  = on-device path, e.g. "/var/jb/usr/lib/my.dylib"
-// pid   = target process id (0 = kernel task)
-// returns 0 on success
-int InjectDylib(const char *path, int pid);
+int InjectDylib(int pid, const char *path, void (^_Nullable progress)(NSString * _Nullable status));
 
-// Process listing (returns JSON-encoded array via out param)
-int ListProcesses(char **outJson);
+// Process listing
+NSArray<NSDictionary *> * _Nullable ListProcesses(void);
 
 // Trustcache & AMFI helpers
-int TrustcacheAddCDHash(const uint8_t *cdhash, size_t len);
+int TrustcacheAddCDHash(const uint8_t *cdhash);
 int AMFIPatchProcess(int pid);
