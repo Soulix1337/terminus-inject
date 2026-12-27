@@ -28,7 +28,7 @@ static KRWInfo   gInfo;
 void ExploitInit(void (^phase)(InjectPhase p))
 {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        phase(InjectPhaseKASLR);
+        phase(InjectPhaseKaslr);
 
         int r = krw_init(^(NSString *msg) {
             NSLog(@"[KRW] %@", msg);
@@ -40,7 +40,7 @@ void ExploitInit(void (^phase)(InjectPhase p))
         }
 
         if (r != KRWStatusOK) {
-            NSLog(@"[Exploit] krw_init failed: %d – %@", r, krw_last_error());
+            NSLog(@"[Exploit] krw_init failed: %d", r);
             phase(InjectPhaseFailed);
             return;
         }
