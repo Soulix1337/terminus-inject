@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-   runs-on: xcode-27
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:
@@ -33,20 +33,24 @@ jobs:
             -project Demo.xcodeproj \
             -scheme Demo \
             -configuration Release \
-            -sdk iphoneos \
-            -arch arm64 \
+            -sdk iphoneos27.0 \
+            -destination 'generic/platform=iOS' \
+            -arch arm64e \
             -derivedDataPath build \
             IPHONEOS_DEPLOYMENT_TARGET=16.0 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            PRODUCT_BUNDLE_IDENTIFIER=com.terminus.inject \
-            PRODUCT_NAME="TerminusInject"
+            PRODUCT_BUNDLE_IDENTIFIER=com.terminus.inject
 
       - name: Package IPA
         run: |
           APP=$(find terminus/demo/build -name "*.app" -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "Error: .app bundle not found!"
+            exit 1
+          fi
           mkdir -p Payload
           cp -r "$APP" Payload/
           zip -r TerminusInject.ipa Payload
